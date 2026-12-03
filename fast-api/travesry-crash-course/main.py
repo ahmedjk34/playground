@@ -135,25 +135,44 @@
 #     return commons
 
 
+# from typing import Annotated
+# from fastapi import Depends, FastAPI
+
+# app = FastAPI()
+
+# fake_items_db = [{"item_name": "Foo"}, {"item_name": "Bar"}, {"item_name": "Baz"}]
+
+# class CommonQueryParams:
+#     def __init__(self, q: str | None = None, skip: int = 0, limit: int = 100):
+#         self.q = q
+#         self.skip = skip
+#         self.limit = limit
+
+
+# @app.get("/items/")
+# async def read_items(commons: Annotated[CommonQueryParams, Depends(CommonQueryParams)]):
+#     response = {}
+#     if commons.q:
+#         response.update({"q": commons.q})
+#     items = fake_items_db[commons.skip : commons.skip + commons.limit]
+#     response.update({"items": items})
+#     return response
+
 from typing import Annotated
-from fastapi import Depends, FastAPI
+from fastapi import FastAPI, Query, Path, HTTPException
 
 app = FastAPI()
 
-fake_items_db = [{"item_name": "Foo"}, {"item_name": "Bar"}, {"item_name": "Baz"}]
+items = [1, 2, 3, 4, 5, 6]
 
-class CommonQueryParams:
-    def __init__(self, q: str | None = None, skip: int = 0, limit: int = 100):
-        self.q = q
-        self.skip = skip
-        self.limit = limit
+@app.get("/items/{item_id}")
+async def get_item_by_id(
+    item_id: Annotated[int, Path(ge=0)],
+    skip: Annotated[int, Query(ge=0)] = 0
+):
+    index = item_id + skip
 
+    if index >= len(items):
+        raise HTTPException(status_code=404, detail="Item not found")
 
-@app.get("/items/")
-async def read_items(commons: Annotated[CommonQueryParams, Depends(CommonQueryParams)]):
-    response = {}
-    if commons.q:
-        response.update({"q": commons.q})
-    items = fake_items_db[commons.skip : commons.skip + commons.limit]
-    response.update({"items": items})
-    return response
+    return items[index]
